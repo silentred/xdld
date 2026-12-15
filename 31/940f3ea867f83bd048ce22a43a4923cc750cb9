@@ -1,0 +1,14 @@
+pyproject.toml
+  h_c0d7905c95f933 8
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "31940f3ea867f83bd048ce22a43a4923cc750cb9",
+  "prompts": {},
+  "humans": {
+    "h_c0d7905c95f933": {
+      "author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  }
+}
