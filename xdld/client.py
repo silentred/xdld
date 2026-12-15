@@ -56,6 +56,59 @@ async def probe_proxy(proxy: str | None, timeout: float = 10.0) -> tuple[bool, s
         return False, f"{type(exc).__name__}: {exc}"
 
 
+async def _login_failure_detail(client) -> str:
+    """Say *why* X does not accept the session.
+
+    ``is_logged_in()`` answers a bare ``False`` for four unrelated situations:
+    the cookies really are dead, the account is restricted, the request was
+    refused before a page was served, or twikit can no longer read X's web
+    client. Only the first one is fixed by exporting new cookies, so the
+    reason has to come from the exception rather than from the boolean.
+    """
+    try:
+        from twikit.errors import (
+            AccountLocked,
+            AccountSuspended,
+            ClientTransactionError,
+            Forbidden,
+            InvalidSession,
+            Unauthorized,
+        )
+    except ImportError:  # pragma: no cover - twikit is a hard dependency
+        return "cookies rejected by X - export a fresh cookie jar"
+
+    try:
+        # The very call is_logged_in() makes, but keeping the exception.
+        response, _ = await client.v11.settings()
+    except InvalidSession:
+        # x.com served the logged-out app: the cookies are what X refused.
+        return "cookies rejected by X - export a fresh cookie jar"
+    except (Unauthorized, Forbidden):
+        return "cookies rejected by X - export a fresh cookie jar"
+    except (AccountLocked, AccountSuspended) as exc:
+        return f"the account is restricted, not the cookies: {exc}"
+    except ClientTransactionError as exc:
+        # X was never asked about the session: the handshake that mints
+        # X-Client-Transaction-Id died first, and new cookies cannot fix it.
+        return (
+            "the X-Client-Transaction-Id handshake failed, so X was never "
+            f"asked about the session: {exc} - refreshing the cookies will "
+            "not help, check the proxy and upgrade twifork "
+            "(pip install -U twifork)."
+        )
+    except Exception as exc:  # noqa: BLE001 - the reason is what matters
+        return (
+            "cookies rejected by X - export a fresh cookie jar "
+            f"({type(exc).__name__}: {exc})"
+        )
+
+    if isinstance(response, dict) and response.get("screen_name"):
+        # The first answer said "no" and this one says "yes": a hiccup on
+        # the way, and calling it dead cookies would be a lie.
+        return "X answered 'logged out' and then 'logged in' - just retry"
+    return "cookies rejected by X - export a fresh cookie jar"
+
+
 async def check_session(client, retries: int = 3, delay: float = 2.0) -> SessionInfo:
     """Verify the cookies are still accepted by X.
 
@@ -76,9 +129,7 @@ async def check_session(client, retries: int = 3, delay: float = 2.0) -> Session
         return SessionInfo(False, detail=f"{type(last).__name__}: {last}")
 
     if not logged_in:
-        return SessionInfo(
-            False, detail="cookies rejected by X - export a fresh cookie jar"
-        )
+        return SessionInfo(False, detail=await _login_failure_detail(client))
 
     user = None
     last: Exception | None = None
