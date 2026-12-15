@@ -5,7 +5,7 @@ description = "Download the highest-resolution videos from a Twitter/X user's li
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
-    "twifork>=2.4.0",
+    "twifork>=2.5.0",
     "httpx>=0.26",
 ]
 
