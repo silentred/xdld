@@ -1,0 +1,16 @@
+tests/test_client.py
+  h_c0d7905c95f933 1-142
+xdld/client.py
+  h_c0d7905c95f933 59-111,132
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "e34c1e95fda9474e0c806cf67b0dac1575333f8f",
+  "prompts": {},
+  "humans": {
+    "h_c0d7905c95f933": {
+      "author": "shenmu.wy <shenmu.wy@antfin.com>"
+    }
+  }
+}
